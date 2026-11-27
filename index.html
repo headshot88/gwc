@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Обновление конфига AmneziaWG</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 640px; margin: 3em auto; padding: 0 1em; color: #222; }
+        h1 { font-size: 1.4em; }
+        .box { margin: 1.5em 0; padding: 1.5em; background: #f5f5f5; border-radius: 8px; }
+        input[type=file] { display: block; margin-bottom: 1em; }
+        button { padding: .6em 1.2em; font-size: 1em; cursor: pointer; border: 0; border-radius: 6px; background: #2b7cff; color: #fff; }
+        button:hover { background: #1a6ae0; }
+        .hint { color: #666; font-size: .9em; line-height: 1.4; margin-top: 1em; }
+        #status { margin-top: 1em; font-weight: bold; }
+        code { background: #eee; padding: 0 .3em; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <h1>Обновление конфига AmneziaWG</h1>
+    <p>Загрузите ваш текущий конфиг (файл <code>.conf</code>). Первые 6 строк останутся без изменений, а начиная с 7-й строки будут добавлены новые настройки подключения.</p>
+
+    <div class="box">
+        <input type="file" id="fileInput" accept=".conf,.txt" required>
+        <button id="processBtn">Обновить конфиг</button>
+        <div id="status"></div>
+    </div>
+
+    <p class="hint">
+        🔒 Ваш файл <b>не отправляется на сервер</b>. Всё происходит прямо в браузере, поэтому приватные ключи остаются только у вас.<br>
+        После обновления замените старый файл в клиенте Amnezia на новый и переподключитесь.
+    </p>
+
+    <script>
+        // ============================================================
+        // НАСТРОЙКИ: Сюда впишите новые строки, которые должны идти
+        // начиная с 7-й строки итогового файла.
+        // Каждый элемент массива — отдельная строка.
+        // ============================================================
+        const NEW_LINES = [
+            "Endpoint = 1.2.3.4:51821",
+            "Jc = 4",
+            "Jmin = 50",
+            "Jmax = 1000",
+            "S1 = 30",
+            "S2 = 40",
+            "H1 = 1234567890",
+            "H2 = 2345678901",
+            "H3 = 3456789012",
+            "H4 = 4567890123"
+        ];
+        // ============================================================
+
+        const fileInput = document.getElementById('fileInput');
+        const processBtn = document.getElementById('processBtn');
+        const statusDiv = document.getElementById('status');
+
+        processBtn.addEventListener('click', () => {
+            const file = fileInput.files[0];
+            if (!file) {
+                statusDiv.textContent = 'Пожалуйста, выберите файл конфига.';
+                statusDiv.style.color = '#c00';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const content = e.target.result;
+
+                // Разбиваем на строки, поддерживая и LF, и CRLF
+                const lines = content.split(/\r?\n/);
+
+                if (lines.length < 6) {
+                    statusDiv.textContent = 'В файле меньше 6 строк. Похоже, это не тот конфиг.';
+                    statusDiv.style.color = '#c00';
+                    return;
+                }
+
+                // Берём первые 6 строк (индексы 0..5)
+                const firstSix = lines.slice(0, 6);
+
+                // Собираем новый файл: первые 6 строк + новые строки
+                const newContent = firstSix.concat(NEW_LINES).join('\n');
+
+                // Создаём файл для скачивания
+                const blob = new Blob([newContent], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+
+                // Формируем имя: исходное имя + "-new.conf"
+                const baseName = file.name.replace(/\.[^.]+$/, '') || 'config';
+                a.download = baseName + '-new.conf';
+
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                statusDiv.textContent = 'Готово! Файл скачан.';
+                statusDiv.style.color = '#080';
+            };
+
+            reader.onerror = () => {
+                statusDiv.textContent = 'Ошибка чтения файла. Попробуйте ещё раз.';
+                statusDiv.style.color = '#c00';
+            };
+
+            reader.readAsText(file);
+        });
+    </script>
+</body>
+</html>
